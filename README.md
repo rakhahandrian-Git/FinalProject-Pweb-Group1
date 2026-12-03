@@ -1,6 +1,4 @@
-# Informatics ITS Web Programming IUP
-
-## Group 1 Final Project
+## Web Programming Group 1 Final Project
 
 <div align=center>
 
