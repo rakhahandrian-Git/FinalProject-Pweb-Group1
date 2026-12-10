@@ -1,0 +1,40 @@
+{{define "navbar"}}
+
+<nav class="navbar navbar-dark bg-dark">
+    <div class="container">
+
+        <a class="navbar-brand" href="/">
+            Padel Club
+        </a>
+
+        <div class="d-flex align-items-center gap-2">
+
+            <a href="/" class="btn btn-outline-light btn-sm">
+                Home
+            </a>
+
+            {{if .IsAdmin}}
+                <a href="/users" class="btn btn-outline-light btn-sm">
+                    Users
+                </a>
+            {{end}}
+
+            <span class="text-white small">
+                {{.Username}}
+                <span class="badge bg-secondary">
+                    {{.Role}}
+                </span>
+            </span>
+
+            <form action="/logout" method="POST" class="m-0">
+                <input type="hidden" name="csrf" value="{{.CSRF}}">
+                <button type="submit" class="btn btn-danger btn-sm">
+                    Logout
+                </button>
+            </form>
+
+        </div>
+    </div>
+</nav>
+
+{{end}}
