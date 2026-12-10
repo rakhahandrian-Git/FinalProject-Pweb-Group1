@@ -47,27 +47,9 @@ func main() {
 
 	// Homepage (requires login)
 	mux.Handle("GET /{$}", requireLogin(
-		func(w http.ResponseWriter, r *http.Request, s Session) {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-
-			w.Write([]byte(`
-				<!DOCTYPE html>
-				<html>
-				<head>
-					<title>Padel Club</title>
-					<link rel="stylesheet" href="/static/css/style.css">
-				</head>
-				<body>
-					<h1>Welcome to Padel Club!</h1>
-					<p>Hello, ` + template.HTMLEscapeString(s.Username) + `!</p>
-					<form action="/logout" method="POST">
-						<input type="hidden" name="csrf" value="` + template.HTMLEscapeString(s.CSRF) + `">
-						<button type="submit">Logout</button>
-					</form>
-				</body>
-				</html>
-			`))
-		},
+    	func(w http.ResponseWriter, r *http.Request, s Session) {
+        	tpl.ExecuteTemplate(w, "index.html", s)
+   		 },
 	))
 
 	// Apply global middleware
