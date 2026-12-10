@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 CREATE TABLE IF NOT EXISTS equipment (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
+    name VARCHAR(100) NOT NULL UNIQUE, -- Prevent duplicate equipment names
     description TEXT,
     stock INT NOT NULL DEFAULT 0,
     rental_price DECIMAL(10,2) NOT NULL
@@ -47,7 +47,8 @@ CREATE TABLE IF NOT EXISTS rentals (
     equipment_id INT NOT NULL,
     quantity INT NOT NULL,
     rental_date DATE NOT NULL,
-    return_date DATE NOT NULL,
+    due_date DATE NOT NULL, -- change from "return_date" to "due_date" (Scheduled return date)
+    actual_return_date DATE DEFAULT NULL, -- NEW (Actual return date)
     total_price DECIMAL(10,2) NOT NULL,
     status ENUM('reserved', 'rented', 'returned', 'cancelled')
         NOT NULL DEFAULT 'reserved',
@@ -60,7 +61,7 @@ CREATE TABLE IF NOT EXISTS membership_plans (
     name VARCHAR(100) NOT NULL UNIQUE,
     duration_months INT NOT NULL,
     price DECIMAL(10,2) NOT NULL,
-    discount DECIMAL(5,2) NOT NULL DEFAULT 0
+    discount_percent DECIMAL(5,2) NOT NULL DEFAULT 0 -- RENAMED (Discount Percentage)
 );
 
 CREATE TABLE IF NOT EXISTS memberships (
@@ -69,11 +70,13 @@ CREATE TABLE IF NOT EXISTS memberships (
     plan_id INT NOT NULL,
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
+    purchase_price DECIMAL(10,2) NOT NULL, -- NEW (Price at purchase)
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (plan_id) REFERENCES membership_plans(id)
 );
 
 -- test data for development purposes
+
 -- sample courts
 INSERT IGNORE INTO courts (name, type, price_per_hour, is_active)
 VALUES
@@ -83,14 +86,14 @@ VALUES
     ('Court 4', 'outdoor', 25.00, TRUE);
 
 -- sample equipment
-    INSERT INTO equipment (name, description, stock, rental_price)
+    INSERT IGNORE INTO equipment (name, description, stock, rental_price) -- Adding IGNORE
 VALUES
     ('Padel Racket', 'Standard padel racket', 20, 5.00),
     ('Padel Balls', 'Set of three padel balls', 30, 2.00),
     ('Premium Racket', 'Professional padel racket', 10, 8.00);
 
 -- Sample membership plans
-    INSERT IGNORE INTO membership_plans (name, duration_months, price, discount)
+    INSERT IGNORE INTO membership_plans (name, duration_months, price, discount_percent)
 VALUES
     ('Basic', 1, 20.00, 5.00),
     ('Standard', 3, 50.00, 10.00),
