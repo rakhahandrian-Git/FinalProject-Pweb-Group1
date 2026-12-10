@@ -35,6 +35,8 @@ func main() {
 	// Authentication routes
 	mux.HandleFunc("GET /login", loginHandler)
 	mux.HandleFunc("POST /login", loginHandler)
+	mux.Handle("GET /users", requireAdmin(usersHandler))
+	mux.Handle("POST /users", requireAdmin(usersHandler))
 
 	// Logout (requires login and valid CSRF token)
 	mux.Handle("POST /logout", requireLogin(
