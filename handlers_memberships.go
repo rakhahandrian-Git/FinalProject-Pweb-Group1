@@ -18,10 +18,12 @@ type MembershipPlan struct {
 }
 
 type MembershipPlansPage struct {
-	User  Session
-	Plans []MembershipPlan
-	Message string
-	Success bool
+	User            Session
+	Plans           []MembershipPlan
+	Message         string
+	Success         bool
+	Currency        string
+	CurrencyWarning string
 }
 
 type MembershipPlanEditPage struct {
@@ -51,7 +53,19 @@ type MembershipsPage struct {
 }
 
 func membershipPlansHandler(w http.ResponseWriter, r *http.Request, s Session) {
-	page := MembershipPlansPage{User: s}
+	page := MembershipPlansPage{
+		User:     s,
+		Currency: baseCurrency,
+	}
+
+	if !s.IsAdmin() {
+		currency := r.URL.Query().Get("currency")
+
+		switch currency {
+		case "EUR", "IDR", "USD":
+			page.Currency = currency
+		}
+	}
 
 	if r.Method == http.MethodPost {
 		name := strings.TrimSpace(r.FormValue("name"))
@@ -79,26 +93,27 @@ func membershipPlansHandler(w http.ResponseWriter, r *http.Request, s Session) {
 				VALUES (?, ?, ?, ?)
 			`, name, duration, price, discount)
 
-		switch {
-		case err == nil:
-			page.Message = "Membership plan added successfully."
-			page.Success = true
+			switch {
+			case err == nil:
+				page.Message = "Membership plan added successfully."
+				page.Success = true
 
-		case mysqlErrNo(err) == 1062:
-			page.Message = "This plan name already exists."
+			case mysqlErrNo(err) == 1062:
+				page.Message = "This plan name already exists."
 
-		default:
-			log.Println(err)
-			page.Message = "Could not add the membership plan."
+			default:
+				log.Println(err)
+				page.Message = "Could not add the membership plan."
+			}
 		}
 	}
-}
 
 	rows, err := db.Query(`
 		SELECT id, name, duration_months, price, discount_percent
 		FROM membership_plans
 		ORDER BY id
 	`)
+
 	if err != nil {
 		log.Println(err)
 		http.Error(w, "Server error", http.StatusInternalServerError)
@@ -130,11 +145,27 @@ func membershipPlansHandler(w http.ResponseWriter, r *http.Request, s Session) {
 		return
 	}
 
+	if page.Currency != baseCurrency {
+		rate, err := convertCurrency(1, baseCurrency, page.Currency)
+
+		if err != nil {
+			log.Println("Currency conversion error:", err)
+
+			page.Currency = baseCurrency
+			page.CurrencyWarning = "Currency conversion is temporarily unavailable."
+		} else {
+			for i := range page.Plans {
+				page.Plans[i].Price *= rate
+			}
+		}
+	}
+
 	tpl.ExecuteTemplate(w, "membership_plans.html", page)
 }
 
 func membershipPlanEditHandler(w http.ResponseWriter, r *http.Request, s Session) {
 	id, ok := pathID(r)
+
 	if !ok {
 		http.Error(w, "Invalid ID", http.StatusBadRequest)
 		return
@@ -209,9 +240,9 @@ func membershipPlanEditHandler(w http.ResponseWriter, r *http.Request, s Session
 	tpl.ExecuteTemplate(w, "membership_plan_edit.html", page)
 }
 
-
 func membershipPlanDeleteHandler(w http.ResponseWriter, r *http.Request, s Session) {
 	id, ok := pathID(r)
+
 	if !ok {
 		http.Error(w, "Invalid ID", http.StatusBadRequest)
 		return
@@ -234,6 +265,7 @@ func membershipPlanDeleteHandler(w http.ResponseWriter, r *http.Request, s Sessi
 	}
 
 	affected, err := result.RowsAffected()
+
 	if err != nil {
 		log.Println(err)
 		http.Error(w, "Server error", http.StatusInternalServerError)
@@ -253,10 +285,10 @@ func membershipsHandler(w http.ResponseWriter, r *http.Request, s Session) {
 
 	query := `
 		SELECT m.id, m.user_id, u.username, m.plan_id, p.name,
-		       DATE_FORMAT(m.start_date, '%Y-%m-%d'),
-		       DATE_FORMAT(m.end_date, '%Y-%m-%d'),
-		       m.purchase_price, p.discount_percent,
-		       (m.start_date <= CURDATE() AND m.end_date > CURDATE())
+		DATE_FORMAT(m.start_date, '%Y-%m-%d'),
+		DATE_FORMAT(m.end_date, '%Y-%m-%d'),
+		m.purchase_price, p.discount_percent,
+		(m.start_date <= CURDATE() AND m.end_date > CURDATE())
 		FROM memberships m
 		JOIN users u ON m.user_id = u.id
 		JOIN membership_plans p ON m.plan_id = p.id
@@ -272,6 +304,7 @@ func membershipsHandler(w http.ResponseWriter, r *http.Request, s Session) {
 	query += " ORDER BY m.id DESC"
 
 	rows, err := db.Query(query, args...)
+
 	if err != nil {
 		log.Println(err)
 		http.Error(w, "Server error", http.StatusInternalServerError)
@@ -318,12 +351,14 @@ func membershipSubscribeHandler(w http.ResponseWriter, r *http.Request, s Sessio
 	}
 
 	planID, ok := pathID(r)
+
 	if !ok {
 		http.Error(w, "Invalid plan ID", http.StatusBadRequest)
 		return
 	}
 
 	tx, err := db.Begin()
+
 	if err != nil {
 		log.Println(err)
 		http.Error(w, "Server error", http.StatusInternalServerError)
@@ -334,7 +369,8 @@ func membershipSubscribeHandler(w http.ResponseWriter, r *http.Request, s Sessio
 	var userID int
 
 	err = tx.QueryRow(`
-		SELECT id FROM users
+		SELECT id
+		FROM users
 		WHERE id = ? AND role = 'player'
 		FOR UPDATE
 	`, s.UserID).Scan(&userID)
@@ -415,6 +451,7 @@ func membershipSubscribeHandler(w http.ResponseWriter, r *http.Request, s Sessio
 
 func membershipTerminateHandler(w http.ResponseWriter, r *http.Request, s Session) {
 	id, ok := pathID(r)
+
 	if !ok {
 		http.Error(w, "Invalid membership ID", http.StatusBadRequest)
 		return
@@ -435,6 +472,7 @@ func membershipTerminateHandler(w http.ResponseWriter, r *http.Request, s Sessio
 	}
 
 	affected, err := result.RowsAffected()
+
 	if err != nil {
 		log.Println(err)
 		http.Error(w, "Server error", http.StatusInternalServerError)

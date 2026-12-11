@@ -2,105 +2,236 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Membership Plans</title>
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
+
 <body class="bg-light">
 
     {{template "navbar" .User}}
 
     <div class="container mt-4">
+
         <h1>Membership Plans</h1>
 
+        {{if not .User.IsAdmin}}
+        <form method="GET" action="/membership-plans" class="mb-3">
+
+            <label for="currency" class="form-label">
+                Display currency
+            </label>
+
+            <select name="currency" id="currency" class="form-select w-auto d-inline-block">
+
+                <option value="EUR" {{if eq .Currency "EUR"}}selected{{end}}>
+                    EUR (€)
+                </option>
+
+                <option value="IDR" {{if eq .Currency "IDR"}}selected{{end}}>
+                    IDR (Rp)
+                </option>
+
+                <option value="USD" {{if eq .Currency "USD"}}selected{{end}}>
+                    USD ($)
+                </option>
+
+            </select>
+
+            <button type="submit" class="btn btn-primary">
+                Convert
+            </button>
+
+        </form>
+        {{end}}
+
+        {{if .CurrencyWarning}}
+        <div class="alert alert-warning">
+            {{.CurrencyWarning}}
+        </div>
+        {{end}}
+
         {{if .Message}}
-        <div class="alert {{if .Success}}alert-success{{else}}alert-danger{{end}} mt-3">
+        <div class="alert {{if .Success}}alert-success{{else}}alert-danger{{end}}">
             {{.Message}}
         </div>
         {{end}}
 
         {{if .User.IsAdmin}}
+
         <div class="card mt-4">
+
+            <div class="card-header">
+                Add Membership Plan
+            </div>
+
             <div class="card-body">
-                <h4>Add Membership Plan</h4>
 
                 <form method="POST" action="/membership-plans">
+
                     <input type="hidden" name="csrf" value="{{.User.CSRF}}">
 
                     <div class="mb-3">
-                        <label class="form-label">Plan Name</label>
-                        <input type="text" name="name" class="form-control" maxlength="100" required>
+                        <label for="name" class="form-label">
+                            Plan Name
+                        </label>
+
+                        <input type="text"
+                               class="form-control"
+                               id="name"
+                               name="name"
+                               maxlength="100"
+                               required>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Duration (months)</label>
-                        <input type="number" name="duration_months" class="form-control" min="1" required>
+                        <label for="duration_months" class="form-label">
+                            Duration (months)
+                        </label>
+
+                        <input type="number"
+                               class="form-control"
+                               id="duration_months"
+                               name="duration_months"
+                               min="1"
+                               required>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Price (€)</label>
-                        <input type="number" name="price" class="form-control" min="0" step="0.01" required>
+                        <label for="price" class="form-label">
+                            Price ({{.Currency}})
+                        </label>
+
+                        <input type="number"
+                               class="form-control"
+                               id="price"
+                               name="price"
+                               min="0"
+                               step="0.01"
+                               required>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Booking Discount (%)</label>
-                        <input type="number" name="discount_percent" class="form-control" min="0" max="100" step="0.01" required>
+                        <label for="discount_percent" class="form-label">
+                            Booking Discount (%)
+                        </label>
+
+                        <input type="number"
+                               class="form-control"
+                               id="discount_percent"
+                               name="discount_percent"
+                               min="0"
+                               max="100"
+                               step="0.01"
+                               required>
                     </div>
 
-                    <button type="submit" class="btn btn-primary">Add Plan</button>
+                    <button type="submit" class="btn btn-primary">
+                        Add Plan
+                    </button>
+
                 </form>
+
             </div>
+
         </div>
+
         {{end}}
 
-        <table class="table table-bordered table-striped mt-4">
-            <thead class="table-dark">
-                <tr>
-                    <th>Name</th>
-                    <th>Duration</th>
-                    <th>Price</th>
-                    <th>Booking Discount</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
+        <div class="table-responsive mt-4">
 
-            <tbody>
-                {{range .Plans}}
-                <tr>
-                    <td>{{.Name}}</td>
-                    <td>{{.DurationMonths}} month(s)</td>
-                    <td>€{{printf "%.2f" .Price}}</td>
-                    <td>{{printf "%.2f" .DiscountPercent}}%</td>
+            <table class="table table-bordered table-striped">
 
-                    <td>
-                        {{if $.User.IsAdmin}}
+                <thead class="table-dark">
 
-                        <a href="/membership-plans/edit/{{.ID}}" class="btn btn-warning btn-sm">Edit</a>
+                    <tr>
+                        <th>Name</th>
+                        <th>Duration</th>
+                        <th>Price</th>
+                        <th>Booking Discount</th>
+                        <th>Actions</th>
+                    </tr>
 
-                        <form method="POST" action="/membership-plans/delete/{{.ID}}" class="d-inline"
-                              onsubmit="return confirm('Are you sure you want to delete this plan?');">
+                </thead>
 
-                            <input type="hidden" name="csrf" value="{{$.User.CSRF}}">
+                <tbody>
 
-                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
-                        </form>
+                    {{range .Plans}}
 
-                        {{else}}
+                    <tr>
 
-                        <form method="POST" action="/memberships/subscribe/{{.ID}}" class="d-inline"
-                              onsubmit="return confirm('Do you want to subscribe to this plan?');">
+                        <td>{{.Name}}</td>
 
-                            <input type="hidden" name="csrf" value="{{$.User.CSRF}}">
+                        <td>{{.DurationMonths}} month(s)</td>
 
-                            <button type="submit" class="btn btn-success btn-sm">Subscribe</button>
-                        </form>
+                        <td>
+                            {{if eq $.Currency "IDR"}}
+                                Rp {{formatIDR .Price}}
+                            {{else if eq $.Currency "USD"}}
+                                ${{printf "%.2f" .Price}}
+                            {{else}}
+                                €{{printf "%.2f" .Price}}
+                            {{end}}
+                        </td>
 
-                        {{end}}
-                    </td>
-                </tr>
-                {{end}}
-            </tbody>
-        </table>
+                        <td>{{printf "%.2f" .DiscountPercent}}%</td>
+
+                        <td>
+
+                            {{if $.User.IsAdmin}}
+
+                            <a href="/membership-plans/edit/{{.ID}}"
+                               class="btn btn-warning btn-sm">
+                                Edit
+                            </a>
+
+                            <form method="POST"
+                                  action="/membership-plans/delete/{{.ID}}"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Are you sure you want to delete this plan?');">
+
+                                <input type="hidden"
+                                       name="csrf"
+                                       value="{{$.User.CSRF}}">
+
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    Delete
+                                </button>
+
+                            </form>
+
+                            {{else}}
+
+                            <form method="POST"
+                                  action="/memberships/subscribe/{{.ID}}"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Do you want to subscribe to this plan?');">
+
+                                <input type="hidden"
+                                       name="csrf"
+                                       value="{{$.User.CSRF}}">
+
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    Subscribe
+                                </button>
+
+                            </form>
+
+                            {{end}}
+
+                        </td>
+
+                    </tr>
+
+                    {{end}}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
     </div>
 
 </body>
