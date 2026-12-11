@@ -45,6 +45,9 @@ func main() {
 	mux.Handle("POST /memberships/subscribe/{id}", requireLogin(membershipSubscribeHandler))
 	mux.Handle("POST /memberships/terminate/{id}", requireAdmin(membershipTerminateHandler))
 
+	mux.Handle("GET /api/membership-plans", apiRequireLogin(apiMembershipPlansHandler))
+	mux.Handle("GET /api/memberships", apiRequireLogin(apiMembershipsHandler))
+
 	mux.Handle("POST /logout", requireLogin(func(w http.ResponseWriter, r *http.Request, s Session) {
 		logoutHandler(w, r)
 	}))
