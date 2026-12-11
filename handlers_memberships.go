@@ -448,3 +448,27 @@ func membershipTerminateHandler(w http.ResponseWriter, r *http.Request, s Sessio
 
 	http.Redirect(w, r, "/memberships", http.StatusSeeOther)
 }
+
+func getMembershipDiscount(userID int) (float64, error) {
+	var discount float64
+
+	err := db.QueryRow(`
+		SELECT p.discount_percent
+		FROM memberships m
+		JOIN membership_plans p ON m.plan_id = p.id
+		WHERE m.user_id = ?
+		AND m.start_date <= CURDATE()
+		AND m.end_date > CURDATE()
+		LIMIT 1
+	`, userID).Scan(&discount)
+
+	if err == sql.ErrNoRows {
+		return 0, nil
+	}
+
+	if err != nil {
+		return 0, err
+	}
+
+	return discount, nil
+}
