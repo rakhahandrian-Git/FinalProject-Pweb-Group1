@@ -42,6 +42,9 @@ func main() {
 	mux.Handle("GET /membership-plans/edit/{id}", requireAdmin(membershipPlanEditHandler))
 	mux.Handle("POST /membership-plans/edit/{id}", requireAdmin(membershipPlanEditHandler))
 	mux.Handle("POST /membership-plans/delete/{id}", requireAdmin(membershipPlanDeleteHandler))
+	mux.Handle("GET /memberships", requireLogin(membershipsHandler))
+	mux.Handle("POST /memberships/subscribe/{id}", requireLogin(membershipSubscribeHandler))
+	mux.Handle("POST /memberships/terminate/{id}", requireAdmin(membershipTerminateHandler))
 
 	// Logout (requires login and valid CSRF token)
 	mux.Handle("POST /logout", requireLogin(
