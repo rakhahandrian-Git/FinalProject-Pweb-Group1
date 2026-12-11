@@ -20,6 +20,12 @@
             {{end}}
             <a href="/membership-plans" class="btn btn-outline-light btn-sm">Membership Plans</a>
 
+                {{if .IsAdmin}}
+                    <a href="/memberships" class="btn btn-outline-light btn-sm">Manage Memberships</a>
+                {{else}}
+                     <a href="/memberships" class="btn btn-outline-light btn-sm">My Memberships</a>
+                {{end}}
+
             <span class="text-white small">
                 {{.Username}}
                 <span class="badge bg-secondary">

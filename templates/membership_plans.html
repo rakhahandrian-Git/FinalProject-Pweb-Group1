@@ -60,10 +60,7 @@
                     <th>Duration</th>
                     <th>Price</th>
                     <th>Booking Discount</th>
-
-                    {{if .User.IsAdmin}}
-                        <th>Actions</th>
-                    {{end}}
+                    <th>Actions</th>
                 </tr>
             </thead>
 
@@ -75,8 +72,9 @@
                     <td>€{{printf "%.2f" .Price}}</td>
                     <td>{{printf "%.2f" .DiscountPercent}}%</td>
 
-                    {{if $.User.IsAdmin}}
                     <td>
+                        {{if $.User.IsAdmin}}
+
                         <a href="/membership-plans/edit/{{.ID}}" class="btn btn-warning btn-sm">Edit</a>
 
                         <form method="POST" action="/membership-plans/delete/{{.ID}}" class="d-inline"
@@ -86,8 +84,19 @@
 
                             <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                         </form>
+
+                        {{else}}
+
+                        <form method="POST" action="/memberships/subscribe/{{.ID}}" class="d-inline"
+                              onsubmit="return confirm('Do you want to subscribe to this plan?');">
+
+                            <input type="hidden" name="csrf" value="{{$.User.CSRF}}">
+
+                            <button type="submit" class="btn btn-success btn-sm">Subscribe</button>
+                        </form>
+
+                        {{end}}
                     </td>
-                    {{end}}
                 </tr>
                 {{end}}
             </tbody>
