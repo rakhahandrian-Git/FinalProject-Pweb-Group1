@@ -79,3 +79,70 @@ body {
     color: #888;
     font-size: 13px;
 }
+
+
+/* Application pages */
+
+.app-page {
+    background: #f4f7f5;
+    color: #263b30;
+}
+
+.app-page h1,
+.app-page h2,
+.app-page h3 {
+    color: #173b2b;
+    font-weight: 700;
+}
+
+.app-page .navbar {
+    background-color: #1b4332 !important;
+}
+
+.app-page .table-dark {
+    --bs-table-bg: #1b4332;
+    --bs-table-color: #ffffff;
+    --bs-table-border-color: #315c45;
+}
+
+.app-page .table-striped {
+    --bs-table-striped-bg: #edf3ee;
+}
+
+.app-page .btn-primary,
+.app-page .btn-success {
+    background-color: #1b4332;
+    border-color: #1b4332;
+    color: #ffffff;
+}
+
+.app-page .btn-primary:hover,
+.app-page .btn-success:hover {
+    background-color: #b7e44a;
+    border-color: #b7e44a;
+    color: #173b2b;
+}
+
+.app-page .btn {
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+.app-page .card {
+    border-radius: 15px;
+    border: 1px solid #dce5de;
+}
+
+.app-page .card-header {
+    background-color: #1b4332;
+    color: #ffffff;
+}
+
+.app-page .form-select {
+    border-radius: 9px;
+}
+
+.app-page .form-select:focus {
+    border-color: #76a832;
+    box-shadow: 0 0 0 0.2rem rgba(118, 168, 50, 0.15);
+}
