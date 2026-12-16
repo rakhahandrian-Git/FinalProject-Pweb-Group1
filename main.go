@@ -38,6 +38,17 @@ func main() {
 	mux.Handle("GET /users", requireAdmin(usersHandler))
 	mux.Handle("POST /users", requireAdmin(usersHandler))
 
+	// Court routes
+	mux.Handle("GET /courts", requireLogin(courtsHandler))
+	mux.Handle("POST /courts", requireAdmin(courtsHandler))
+
+	// Court edit routes
+	mux.Handle("GET /courts/{id}/edit", requireAdmin(courtEditHandler))
+	mux.Handle("POST /courts/{id}/edit", requireAdmin(courtEditHandler))
+
+	// Court delete route
+	mux.Handle("POST /courts/{id}/delete", requireAdmin(courtDeleteHandler))
+
 	// Logout (requires login and valid CSRF token)
 	mux.Handle("POST /logout", requireLogin(
 		func(w http.ResponseWriter, r *http.Request, s Session) {
@@ -47,9 +58,9 @@ func main() {
 
 	// Homepage (requires login)
 	mux.Handle("GET /{$}", requireLogin(
-    	func(w http.ResponseWriter, r *http.Request, s Session) {
-        	tpl.ExecuteTemplate(w, "index.html", s)
-   		 },
+		func(w http.ResponseWriter, r *http.Request, s Session) {
+			tpl.ExecuteTemplate(w, "index.html", s)
+		},
 	))
 
 	// Apply global middleware
