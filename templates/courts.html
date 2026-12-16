@@ -44,7 +44,6 @@
 
                         <form action="/courts" method="POST">
 
-                            <!-- CSRF Protection -->
                             <input
                                 type="hidden"
                                 name="csrf"
@@ -135,7 +134,6 @@
                                 </select>
                             </div>
 
-                            <!-- Submit Button -->
                             <div class="d-grid">
                                 <button type="submit" class="btn btn-success">
                                     Add Court
@@ -173,6 +171,7 @@
                                         <th>Type</th>
                                         <th>Price per Hour</th>
                                         <th>Status</th>
+                                        <th>Availability</th>
 
                                         {{if .User.IsAdmin}}
                                         <th>Actions</th>
@@ -184,6 +183,7 @@
 
                                     {{range .Courts}}
                                     <tr>
+
                                         <td>{{.ID}}</td>
 
                                         <td>{{.Name}}</td>
@@ -204,19 +204,32 @@
                                             {{end}}
                                         </td>
 
-                                        <!-- Actions: Admin Only -->
+                                        <!-- View Slots -->
+                                        <td>
+                                            {{if .IsActive}}
+                                                <a
+                                                    href="/courts/{{.ID}}/availability"
+                                                    class="btn btn-sm btn-outline-success">
+                                                    View Slots
+                                                </a>
+                                            {{else}}
+                                                <span class="text-muted small">
+                                                    Unavailable
+                                                </span>
+                                            {{end}}
+                                        </td>
+
+                                        <!-- Admin Actions -->
                                         {{if $.User.IsAdmin}}
                                         <td>
                                             <div class="d-flex gap-2">
 
-                                                <!-- Edit Button -->
                                                 <a
                                                     href="/courts/{{.ID}}/edit"
                                                     class="btn btn-sm btn-primary">
                                                     Edit
                                                 </a>
 
-                                                <!-- Delete Button -->
                                                 <form
                                                     action="/courts/{{.ID}}/delete"
                                                     method="POST"

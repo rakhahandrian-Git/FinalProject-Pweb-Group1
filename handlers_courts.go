@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // CourtRow stores information about one court.
@@ -52,7 +53,7 @@ func validateCourtForm(form CourtForm) string {
 	case form.Name == "":
 		return "Court name is required."
 
-	case len(form.Name) > 100:
+	case utf8.RuneCountInString(form.Name) > 100:
 		return "Court name cannot exceed 100 characters."
 
 	case form.Type != "indoor" && form.Type != "outdoor":

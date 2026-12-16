@@ -7,23 +7,34 @@
             Padel Club
         </a>
 
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
 
             <!-- Home -->
             <a href="/" class="btn btn-outline-light btn-sm">
                 Home
             </a>
 
-            <!-- Courts: accessible to both Admin and Player -->
+            <!-- Courts -->
             <a href="/courts" class="btn btn-outline-light btn-sm">
                 Courts
             </a>
 
-            <!-- Users: accessible to Admin only -->
+            <!-- My Bookings -->
+            <a href="/my-bookings" class="btn btn-outline-light btn-sm">
+                My Bookings
+            </a>
+
+            <!-- Admin-only navigation -->
             {{if .IsAdmin}}
+
+                <a href="/admin/bookings" class="btn btn-outline-light btn-sm">
+                    Manage Bookings
+                </a>
+
                 <a href="/users" class="btn btn-outline-light btn-sm">
                     Users
                 </a>
+
             {{end}}
 
             <!-- Current user information -->
@@ -37,6 +48,7 @@
             <!-- Logout -->
             <form action="/logout" method="POST" class="m-0">
                 <input type="hidden" name="csrf" value="{{.CSRF}}">
+
                 <button type="submit" class="btn btn-danger btn-sm">
                     Logout
                 </button>

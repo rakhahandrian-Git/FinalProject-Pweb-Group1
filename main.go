@@ -35,28 +35,90 @@ func main() {
 	// Authentication routes
 	mux.HandleFunc("GET /login", loginHandler)
 	mux.HandleFunc("POST /login", loginHandler)
+
+	// User management routes
 	mux.Handle("GET /users", requireAdmin(usersHandler))
 	mux.Handle("POST /users", requireAdmin(usersHandler))
 
-	// Court routes
+	// Court management routes
 	mux.Handle("GET /courts", requireLogin(courtsHandler))
 	mux.Handle("POST /courts", requireAdmin(courtsHandler))
 
+	// Court availability route
+	mux.Handle(
+		"GET /courts/{id}/availability",
+		requireLogin(courtAvailabilityHandler),
+	)
+
+	// Court weather route
+	mux.Handle(
+		"GET /courts/{id}/weather",
+		requireLogin(courtWeatherHandler),
+	)
+
+	// Customer booking routes
+	mux.Handle(
+		"POST /bookings",
+		requireLogin(createBookingHandler),
+	)
+
+	mux.Handle(
+		"GET /my-bookings",
+		requireLogin(myBookingsHandler),
+	)
+
+	mux.Handle(
+		"POST /bookings/{id}/cancel",
+		requireLogin(cancelBookingHandler),
+	)
+
+	// Admin booking management routes
+	mux.Handle(
+		"GET /admin/bookings",
+		requireAdmin(adminBookingsHandler),
+	)
+
+	mux.Handle(
+		"POST /admin/bookings/{id}/cancel",
+		requireAdmin(adminCancelBookingHandler),
+	)
+
 	// Court edit routes
-	mux.Handle("GET /courts/{id}/edit", requireAdmin(courtEditHandler))
-	mux.Handle("POST /courts/{id}/edit", requireAdmin(courtEditHandler))
+	mux.Handle(
+		"GET /courts/{id}/edit",
+		requireAdmin(courtEditHandler),
+	)
+
+	mux.Handle(
+		"POST /courts/{id}/edit",
+		requireAdmin(courtEditHandler),
+	)
 
 	// Court delete route
-	mux.Handle("POST /courts/{id}/delete", requireAdmin(courtDeleteHandler))
+	mux.Handle(
+		"POST /courts/{id}/delete",
+		requireAdmin(courtDeleteHandler),
+	)
 
-	// Logout (requires login and valid CSRF token)
+	// Internal JSON API routes
+	mux.Handle(
+		"GET /api/courts",
+		apiRequireLogin(apiCourtsHandler),
+	)
+
+	mux.Handle(
+		"GET /api/bookings",
+		apiRequireLogin(apiBookingsHandler),
+	)
+
+	// Logout route
 	mux.Handle("POST /logout", requireLogin(
 		func(w http.ResponseWriter, r *http.Request, s Session) {
 			logoutHandler(w, r)
 		},
 	))
 
-	// Homepage (requires login)
+	// Homepage
 	mux.Handle("GET /{$}", requireLogin(
 		func(w http.ResponseWriter, r *http.Request, s Session) {
 			tpl.ExecuteTemplate(w, "index.html", s)
