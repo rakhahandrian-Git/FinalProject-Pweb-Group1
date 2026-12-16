@@ -19,10 +19,12 @@
                 Courts
             </a>
 
-            <!-- My Bookings -->
-            <a href="/my-bookings" class="btn btn-outline-light btn-sm">
-                My Bookings
-            </a>
+            <!-- My Bookings: Player only -->
+            {{if not .IsAdmin}}
+                <a href="/my-bookings" class="btn btn-outline-light btn-sm">
+                    My Bookings
+                </a>
+            {{end}}
 
             <!-- Admin-only navigation -->
             {{if .IsAdmin}}
