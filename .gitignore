@@ -1,0 +1,4 @@
+padel-app
+*.exe
+.DS_Store
+.env
