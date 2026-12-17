@@ -9,32 +9,35 @@ import (
 var tpl *template.Template
 
 func main() {
-	// Connect to database
 	connectDB()
 	defer db.Close()
 
-	// Load HTML templates
 	var err error
-	tpl, err = template.ParseGlob("templates/*.html")
+
+	tpl, err = template.New("").Funcs(template.FuncMap{
+		"formatIDR": formatIDR,
+	}).ParseGlob("templates/*.html")
+
 	if err != nil {
 		log.Fatal("Failed to load templates: ", err)
 	}
 
-	// Start session cleanup in background
 	go cleanupSessions()
 
-	// Create router
 	mux := http.NewServeMux()
 
 	// Static files
-	mux.Handle("GET /static/", http.StripPrefix(
-		"/static/",
-		http.FileServer(http.Dir("static")),
-	))
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 
 	// Authentication routes
 	mux.HandleFunc("GET /login", loginHandler)
 	mux.HandleFunc("POST /login", loginHandler)
+
+	mux.Handle("POST /logout", requireLogin(
+		func(w http.ResponseWriter, r *http.Request, s Session) {
+			logoutHandler(w, r)
+		},
+	))
 
 	// User management routes
 	mux.Handle("GET /users", requireAdmin(usersHandler))
@@ -100,7 +103,20 @@ func main() {
 		requireAdmin(courtDeleteHandler),
 	)
 
-	// Internal JSON API routes
+	// Membership plan routes
+	mux.Handle("GET /membership-plans", requireLogin(membershipPlansHandler))
+	mux.Handle("POST /membership-plans", requireAdmin(membershipPlansHandler))
+
+	mux.Handle("GET /membership-plans/edit/{id}", requireAdmin(membershipPlanEditHandler))
+	mux.Handle("POST /membership-plans/edit/{id}", requireAdmin(membershipPlanEditHandler))
+	mux.Handle("POST /membership-plans/delete/{id}", requireAdmin(membershipPlanDeleteHandler))
+
+	// Membership routes
+	mux.Handle("GET /memberships", requireLogin(membershipsHandler))
+	mux.Handle("POST /memberships/subscribe/{id}", requireLogin(membershipSubscribeHandler))
+	mux.Handle("POST /memberships/terminate/{id}", requireAdmin(membershipTerminateHandler))
+
+	// Internal JSON API routes - Court Booking
 	mux.Handle(
 		"GET /api/courts",
 		apiRequireLogin(apiCourtsHandler),
@@ -111,12 +127,9 @@ func main() {
 		apiRequireLogin(apiBookingsHandler),
 	)
 
-	// Logout route
-	mux.Handle("POST /logout", requireLogin(
-		func(w http.ResponseWriter, r *http.Request, s Session) {
-			logoutHandler(w, r)
-		},
-	))
+	// Internal JSON API routes - Membership
+	mux.Handle("GET /api/membership-plans", apiRequireLogin(apiMembershipPlansHandler))
+	mux.Handle("GET /api/memberships", apiRequireLogin(apiMembershipsHandler))
 
 	// Homepage
 	mux.Handle("GET /{$}", requireLogin(
@@ -125,10 +138,8 @@ func main() {
 		},
 	))
 
-	// Apply global middleware
 	handler := limitBody(securityHeaders(mux))
 
-	// Start server
 	server := &http.Server{
 		Addr:    ":8080",
 		Handler: handler,
