@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equipment Management - Padel Club</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
+</head>
+
+<body class="app-page">
+
+    {{template "navbar" .User}}
+
+    <div class="container mt-4 mb-5">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div>
+                <h1 class="mb-1">Equipment Inventory</h1>
+                <p class="text-muted mb-0">
+                    {{if .User.IsAdmin}}
+                        Manage padel rackets, ball packs, stock capacity, and daily rental prices.
+                    {{else}}
+                        Browse available padel equipment and reserve items for your match.
+                    {{end}}
+                </p>
+            </div>
+
+            <form method="GET" action="/equipment" class="d-flex align-items-center gap-2">
+                <label for="currency" class="form-label mb-0 small">Currency</label>
+                <select name="currency" id="currency" class="form-select form-select-sm w-auto">
+                    <option value="EUR" {{if eq .Currency "EUR"}}selected{{end}}>EUR (€)</option>
+                    <option value="IDR" {{if eq .Currency "IDR"}}selected{{end}}>IDR (Rp)</option>
+                    <option value="USD" {{if eq .Currency "USD"}}selected{{end}}>USD ($)</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Convert</button>
+            </form>
+        </div>
+
+        {{if .CurrencyWarning}}
+        <div class="alert alert-warning">
+            {{.CurrencyWarning}}
+        </div>
+        {{end}}
+
+        {{if .Message}}
+        <div class="alert {{if .Success}}alert-success{{else}}alert-danger{{end}}">
+            {{.Message}}
+        </div>
+        {{end}}
+
+        <div class="row g-4">
+
+            {{if .User.IsAdmin}}
+            <div class="col-lg-4">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h5 class="mb-0">Add Equipment</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" action="/equipment">
+                            <input type="hidden" name="csrf" value="{{.User.CSRF}}">
+
+                            <div class="mb-3">
+                                <label for="name" class="form-label">Equipment Name</label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="name"
+                                       name="name"
+                                       maxlength="100"
+                                       value="{{.Form.Name}}"
+                                       placeholder="e.g. Carbon Pro Racket"
+                                       required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Description</label>
+                                <textarea class="form-control"
+                                          id="description"
+                                          name="description"
+                                          rows="3"
+                                          maxlength="2000"
+                                          placeholder="Condition, weight, or notes">{{.Form.Description}}</textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="stock" class="form-label">Total Stock</label>
+                                <input type="number"
+                                       class="form-control"
+                                       id="stock"
+                                       name="stock"
+                                       min="0"
+                                       max="100000"
+                                       value="{{.Form.Stock}}"
+                                       required>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="rental_price" class="form-label">Daily Rental Price (EUR)</label>
+                                <input type="number"
+                                       class="form-control"
+                                       id="rental_price"
+                                       name="rental_price"
+                                       min="0.01"
+                                       max="99999999.99"
+                                       step="0.01"
+                                       value="{{.Form.RentalPrice}}"
+                                       required>
+                            </div>
+
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-success">Save Equipment</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {{end}}
+
+            <div class="{{if .User.IsAdmin}}col-lg-8{{else}}col-12{{end}}">
+                <div class="card shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Available Equipment</h5>
+                        <a href="/rentals" class="btn btn-light btn-sm">Go to Rentals</a>
+                    </div>
+                    <div class="card-body">
+                        {{if .Items}}
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped align-middle mb-0">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Equipment</th>
+                                        <th>Description</th>
+                                        <th>Total Stock</th>
+                                        <th>In Use Today</th>
+                                        <th>Available Today</th>
+                                        <th>Price / Day ({{.Currency}})</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {{range .Items}}
+                                    <tr>
+                                        <td>{{.ID}}</td>
+                                        <td><strong>{{.Name}}</strong></td>
+                                        <td>{{if .Description}}{{.Description}}{{else}}<span class="text-muted">-</span>{{end}}</td>
+                                        <td>{{.Stock}}</td>
+                                        <td>
+                                            {{.InUseToday}}
+                                            {{if gt .ReservedUpcoming 0}}
+                                                <span class="badge bg-info text-dark ms-1">+{{.ReservedUpcoming}} upcoming</span>
+                                            {{end}}
+                                        </td>
+                                        <td>
+                                            {{if gt .AvailableToday 0}}
+                                                <span class="badge bg-success">{{.AvailableToday}} available</span>
+                                            {{else}}
+                                                <span class="badge bg-danger">Out of stock</span>
+                                            {{end}}
+                                        </td>
+                                        <td>{{formatMoney .DisplayPrice $.Currency}}</td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <a href="/rentals?equipment_id={{.ID}}" class="btn btn-primary btn-sm">Rent</a>
+
+                                                {{if $.User.IsAdmin}}
+                                                <a href="/equipment/edit/{{.ID}}" class="btn btn-outline-secondary btn-sm">Edit</a>
+                                                <form method="POST"
+                                                      action="/equipment/delete/{{.ID}}"
+                                                      class="m-0"
+                                                      onsubmit="return confirm('Delete this equipment item?');">
+                                                    <input type="hidden" name="csrf" value="{{$.User.CSRF}}">
+                                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                                </form>
+                                                {{end}}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {{end}}
+                                </tbody>
+                            </table>
+                        </div>
+                        {{else}}
+                        <div class="alert alert-info mb-0">
+                            No equipment items have been added yet.
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

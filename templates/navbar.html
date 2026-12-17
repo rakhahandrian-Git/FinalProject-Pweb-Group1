@@ -7,10 +7,18 @@
             Padel Club
         </a>
 
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
 
             <a href="/" class="btn btn-outline-light btn-sm">
                 Home
+            </a>
+
+            <a href="/equipment" class="btn btn-outline-light btn-sm">
+                Equipment
+            </a>
+
+            <a href="/rentals" class="btn btn-outline-light btn-sm">
+                {{if .IsAdmin}}Manage Rentals{{else}}My Rentals{{end}}
             </a>
 
             {{if .IsAdmin}}
@@ -19,7 +27,7 @@
                 </a>
             {{end}}
 
-            <span class="text-white small">
+            <span class="text-white small ms-1">
                 {{.Username}}
                 <span class="badge bg-secondary">
                     {{.Role}}
