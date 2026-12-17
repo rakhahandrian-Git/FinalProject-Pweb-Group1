@@ -9,10 +9,24 @@
 
         <div class="d-flex align-items-center gap-2 flex-wrap">
 
+            <!-- Home -->
             <a href="/" class="btn btn-outline-light btn-sm">
                 Home
             </a>
 
+            <!-- Courts -->
+            <a href="/courts" class="btn btn-outline-light btn-sm">
+                Courts
+            </a>
+
+            <!-- My Bookings: Player only -->
+            {{if not .IsAdmin}}
+                <a href="/my-bookings" class="btn btn-outline-light btn-sm">
+                    My Bookings
+                </a>
+            {{end}}
+
+            <!-- Equipment rental -->
             <a href="/equipment" class="btn btn-outline-light btn-sm">
                 Equipment
             </a>
@@ -21,12 +35,29 @@
                 {{if .IsAdmin}}Manage Rentals{{else}}My Rentals{{end}}
             </a>
 
+            <!-- Membership -->
+            <a href="/membership-plans" class="btn btn-outline-light btn-sm">Membership Plans</a>
+
             {{if .IsAdmin}}
+                <a href="/memberships" class="btn btn-outline-light btn-sm">Manage Memberships</a>
+            {{else}}
+                <a href="/memberships" class="btn btn-outline-light btn-sm">My Memberships</a>
+            {{end}}
+
+            <!-- Admin-only navigation -->
+            {{if .IsAdmin}}
+
+                <a href="/admin/bookings" class="btn btn-outline-light btn-sm">
+                    Manage Bookings
+                </a>
+
                 <a href="/users" class="btn btn-outline-light btn-sm">
                     Users
                 </a>
+
             {{end}}
 
+            <!-- Current user information -->
             <span class="text-white small ms-1">
                 {{.Username}}
                 <span class="badge bg-secondary">
@@ -34,8 +65,10 @@
                 </span>
             </span>
 
+            <!-- Logout -->
             <form action="/logout" method="POST" class="m-0">
                 <input type="hidden" name="csrf" value="{{.CSRF}}">
+
                 <button type="submit" class="btn btn-danger btn-sm">
                     Logout
                 </button>
