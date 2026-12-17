@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equipment Rentals - Padel Club</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
+</head>
+
+<body class="app-page">
+
+    {{template "navbar" .User}}
+
+    <div class="container mt-4 mb-5">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div>
+                <h1 class="mb-1">{{if .User.IsAdmin}}Manage Equipment Rentals{{else}}My Equipment Rentals{{end}}</h1>
+                <p class="text-muted mb-0">
+                    Reserve gear for your padel sessions, track pickup/return status, and check public holidays.
+                </p>
+            </div>
+
+            <form method="GET" action="/rentals" class="d-flex flex-wrap align-items-center gap-2">
+                <select name="status" class="form-select form-select-sm w-auto" aria-label="Filter by status">
+                    <option value="all" {{if eq .StatusFilter "all"}}selected{{end}}>All Statuses</option>
+                    <option value="reserved" {{if eq .StatusFilter "reserved"}}selected{{end}}>Reserved</option>
+                    <option value="rented" {{if eq .StatusFilter "rented"}}selected{{end}}>Rented</option>
+                    <option value="returned" {{if eq .StatusFilter "returned"}}selected{{end}}>Returned</option>
+                    <option value="cancelled" {{if eq .StatusFilter "cancelled"}}selected{{end}}>Cancelled</option>
+                </select>
+
+                <select name="currency" class="form-select form-select-sm w-auto" aria-label="Currency">
+                    <option value="EUR" {{if eq .Currency "EUR"}}selected{{end}}>EUR (€)</option>
+                    <option value="IDR" {{if eq .Currency "IDR"}}selected{{end}}>IDR (Rp)</option>
+                    <option value="USD" {{if eq .Currency "USD"}}selected{{end}}>USD ($)</option>
+                </select>
+
+                <select name="country" class="form-select form-select-sm w-auto" aria-label="Holiday country">
+                    <option value="ID" {{if eq .Country "ID"}}selected{{end}}>Holidays: Indonesia</option>
+                    <option value="FR" {{if eq .Country "FR"}}selected{{end}}>Holidays: France</option>
+                    <option value="ES" {{if eq .Country "ES"}}selected{{end}}>Holidays: Spain</option>
+                    <option value="US" {{if eq .Country "US"}}selected{{end}}>Holidays: USA</option>
+                </select>
+
+                <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+            </form>
+        </div>
+
+        {{if .CurrencyWarning}}
+        <div class="alert alert-warning">{{.CurrencyWarning}}</div>
+        {{end}}
+
+        {{if .HolidayWarning}}
+        <div class="alert alert-warning">{{.HolidayWarning}}</div>
+        {{end}}
+
+        {{if .MatchedHolidays}}
+        <div class="alert alert-info">
+            <strong>Holiday Notice:</strong> Your selected rental dates overlap with public holiday(s):
+            {{range $i, $h := .MatchedHolidays}}{{if $i}}, {{end}}{{$h.Date}} ({{$h.Name}}){{end}}.
+            Club equipment demand may be higher than usual.
+        </div>
+        {{end}}
+
+        {{if .Message}}
+        <div class="alert {{if .Success}}alert-success{{else}}alert-danger{{end}}">
+            {{.Message}}
+        </div>
+        {{end}}
+
+        <div class="row g-4">
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Reserve Equipment</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" action="/rentals" id="rentalForm">
+                            <input type="hidden" name="csrf" value="{{.User.CSRF}}">
+
+                            <div class="mb-3">
+                                <label for="equipment_id" class="form-label">Equipment</label>
+                                <select class="form-select" id="equipment_id" name="equipment_id" required>
+                                    <option value="">-- Select equipment --</option>
+                                    {{range .Equipment}}
+                                    <option value="{{.ID}}"
+                                            data-price="{{printf "%.2f" .RentalPrice}}"
+                                            {{if eq $.Form.EquipmentID .ID}}selected{{end}}>
+                                        {{.Name}} ({{formatMoney .DisplayPrice $.Currency}}/day, {{.AvailableToday}} avail today)
+                                    </option>
+                                    {{end}}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="quantity" class="form-label">Quantity</label>
+                                <input type="number"
+                                       class="form-control"
+                                       id="quantity"
+                                       name="quantity"
+                                       min="1"
+                                       max="100"
+                                       value="{{.Form.Quantity}}"
+                                       required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="rental_date" class="form-label">Rental Start Date</label>
+                                <input type="date"
+                                       class="form-control"
+                                       id="rental_date"
+                                       name="rental_date"
+                                       value="{{.Form.RentalDate}}"
+                                       required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="due_date" class="form-label">Scheduled Return (Due Date)</label>
+                                <input type="date"
+                                       class="form-control"
+                                       id="due_date"
+                                       name="due_date"
+                                       value="{{.Form.DueDate}}"
+                                       required>
+                            </div>
+
+                            <div class="p-2 rounded bg-light border mb-3 small" id="pricePreview">
+                                Estimated Base Total (EUR): <strong id="estimatedEur">€0.00</strong>
+                            </div>
+
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-success">Reserve Equipment</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h6 class="mb-0">Upcoming Public Holidays ({{.Country}})</h6>
+                    </div>
+                    <div class="card-body">
+                        {{if .Holidays}}
+                        <ul class="list-group list-group-flush small">
+                            {{range .Holidays}}
+                            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                <span>{{.Name}}</span>
+                                <span class="badge bg-secondary">{{.Date}}</span>
+                            </li>
+                            {{end}}
+                        </ul>
+                        {{else}}
+                        <p class="text-muted small mb-0">No upcoming holidays found for this year.</p>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Rental Records</h5>
+                        <a href="/equipment" class="btn btn-light btn-sm">View Catalog</a>
+                    </div>
+                    <div class="card-body">
+                        {{if .Rentals}}
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped align-middle mb-0">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>ID</th>
+                                        {{if .User.IsAdmin}}
+                                        <th>Player</th>
+                                        {{end}}
+                                        <th>Equipment</th>
+                                        <th>Qty</th>
+                                        <th>Start Date</th>
+                                        <th>Due Date</th>
+                                        <th>Returned</th>
+                                        <th>Total ({{.Currency}})</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {{range .Rentals}}
+                                    <tr>
+                                        <td>{{.ID}}</td>
+                                        {{if $.User.IsAdmin}}
+                                        <td>{{.Username}}</td>
+                                        {{end}}
+                                        <td><strong>{{.EquipmentName}}</strong></td>
+                                        <td>{{.Quantity}}</td>
+                                        <td>{{.RentalDate}}</td>
+                                        <td>{{.DueDate}}</td>
+                                        <td>{{if .ActualReturnDate}}{{.ActualReturnDate}}{{else}}<span class="text-muted">-</span>{{end}}</td>
+                                        <td>{{formatMoney .DisplayTotal $.Currency}}</td>
+                                        <td>
+                                            {{if eq .Status "reserved"}}
+                                                <span class="badge bg-primary">Reserved</span>
+                                            {{else if eq .Status "rented"}}
+                                                <span class="badge bg-warning text-dark">Rented</span>
+                                            {{else if eq .Status "returned"}}
+                                                <span class="badge bg-success">Returned</span>
+                                            {{else}}
+                                                <span class="badge bg-secondary">Cancelled</span>
+                                            {{end}}
+                                        </td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                {{if and $.User.IsAdmin (eq .Status "reserved")}}
+                                                <form method="POST" action="/rentals/pickup/{{.ID}}" class="m-0">
+                                                    <input type="hidden" name="csrf" value="{{$.User.CSRF}}">
+                                                    <button type="submit" class="btn btn-primary btn-sm">Mark Rented</button>
+                                                </form>
+                                                {{end}}
+
+                                                {{if and $.User.IsAdmin (or (eq .Status "reserved") (eq .Status "rented"))}}
+                                                <form method="POST" action="/rentals/return/{{.ID}}" class="m-0">
+                                                    <input type="hidden" name="csrf" value="{{$.User.CSRF}}">
+                                                    <button type="submit" class="btn btn-success btn-sm">Mark Returned</button>
+                                                </form>
+                                                {{end}}
+
+                                                {{if eq .Status "reserved"}}
+                                                <form method="POST"
+                                                      action="/rentals/cancel/{{.ID}}"
+                                                      class="m-0"
+                                                      onsubmit="return confirm('Cancel this rental reservation?');">
+                                                    <input type="hidden" name="csrf" value="{{$.User.CSRF}}">
+                                                    <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                                                </form>
+                                                {{end}}
+
+                                                {{if and (ne .Status "reserved") (not (and $.User.IsAdmin (eq .Status "rented")))}}
+                                                <span class="text-muted small">-</span>
+                                                {{end}}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {{end}}
+                                </tbody>
+                            </table>
+                        </div>
+                        {{else}}
+                        <div class="alert alert-info mb-0">
+                            No equipment rentals found.
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var eqSelect = document.getElementById("equipment_id");
+            var qtyInput = document.getElementById("quantity");
+            var startInput = document.getElementById("rental_date");
+            var dueInput = document.getElementById("due_date");
+            var out = document.getElementById("estimatedEur");
+
+            function updatePreview() {
+                var opt = eqSelect.options[eqSelect.selectedIndex];
+                var price = opt ? parseFloat(opt.getAttribute("data-price")) : 0;
+                var qty = parseInt(qtyInput.value, 10);
+                if (!price || !qty || qty < 1 || !startInput.value || !dueInput.value) {
+                    out.textContent = "€0.00";
+                    return;
+                }
+                var start = new Date(startInput.value + "T00:00:00Z");
+                var due = new Date(dueInput.value + "T00:00:00Z");
+                var diffDays = Math.floor((due - start) / 86400000) + 1;
+                if (isNaN(diffDays) || diffDays < 1) {
+                    out.textContent = "Invalid dates";
+                    return;
+                }
+                out.textContent = "€" + (price * qty * diffDays).toFixed(2) + " (" + diffDays + " day" + (diffDays > 1 ? "s" : "") + ")";
+            }
+
+            eqSelect.addEventListener("change", updatePreview);
+            qtyInput.addEventListener("input", updatePreview);
+            startInput.addEventListener("change", updatePreview);
+            dueInput.addEventListener("change", updatePreview);
+            updatePreview();
+        })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

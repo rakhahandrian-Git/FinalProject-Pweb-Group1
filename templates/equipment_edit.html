@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Equipment - Padel Club</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
+</head>
+
+<body class="app-page">
+
+    {{template "navbar" .User}}
+
+    <div class="container mt-4 mb-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+
+                {{if .Message}}
+                <div class="alert alert-danger">
+                    {{.Message}}
+                </div>
+                {{end}}
+
+                <div class="card shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Edit Equipment #{{.Item.ID}}</h5>
+                        <a href="/equipment" class="btn btn-outline-light btn-sm">Back</a>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" action="/equipment/edit/{{.Item.ID}}">
+                            <input type="hidden" name="csrf" value="{{.User.CSRF}}">
+
+                            <div class="mb-3">
+                                <label for="name" class="form-label">Equipment Name</label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="name"
+                                       name="name"
+                                       maxlength="100"
+                                       value="{{.Item.Name}}"
+                                       required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Description</label>
+                                <textarea class="form-control"
+                                          id="description"
+                                          name="description"
+                                          rows="3"
+                                          maxlength="2000">{{.Item.Description}}</textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="stock" class="form-label">Total Stock</label>
+                                <input type="number"
+                                       class="form-control"
+                                       id="stock"
+                                       name="stock"
+                                       min="{{.Item.InUseToday}}"
+                                       max="100000"
+                                       value="{{.Item.Stock}}"
+                                       required>
+                                <div class="form-text">Currently reserved or rented today: {{.Item.InUseToday}}</div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="rental_price" class="form-label">Daily Rental Price (EUR)</label>
+                                <input type="number"
+                                       class="form-control"
+                                       id="rental_price"
+                                       name="rental_price"
+                                       min="0.01"
+                                       max="99999999.99"
+                                       step="0.01"
+                                       value="{{printf "%.2f" .Item.RentalPrice}}"
+                                       required>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-success flex-grow-1">Save Changes</button>
+                                <a href="/equipment" class="btn btn-outline-secondary">Cancel</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

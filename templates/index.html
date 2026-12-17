@@ -5,16 +5,74 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Padel Club</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
 </head>
 
-<body class="bg-light">
+<body class="app-page">
 
     {{template "navbar" .}}
 
     <div class="container mt-4">
-        <h1>Welcome to Padel Club!</h1>
-        <p>Hello, {{.Username}}!</p>
+        <div class="mb-4">
+            <h1>Welcome to Padel Club!</h1>
+            <p class="text-muted mb-0">Hello, <strong>{{.Username}}</strong> ({{.Role}}). Choose a module below to get started.</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">Equipment Catalog</h5>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p class="card-text">
+                            {{if .IsAdmin}}
+                                Manage padel rackets, ball packs, stock levels, and daily rental pricing.
+                            {{else}}
+                                Browse available padel rackets and gear with live stock availability and multi-currency rates.
+                            {{end}}
+                        </p>
+                        <a href="/equipment" class="btn btn-primary">Open Equipment</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">{{if .IsAdmin}}Manage Rentals{{else}}My Rentals{{end}}</h5>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p class="card-text">
+                            {{if .IsAdmin}}
+                                Track player equipment reservations, approve pickups, and record returns.
+                            {{else}}
+                                Reserve padel equipment for your upcoming sessions, check holiday schedules, and manage bookings.
+                            {{end}}
+                        </p>
+                        <a href="/rentals" class="btn btn-primary">Open Rentals</a>
+                    </div>
+                </div>
+            </div>
+
+            {{if .IsAdmin}}
+            <div class="col-md-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">User Management</h5>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <p class="card-text">
+                            Create and review club player and administrator accounts.
+                        </p>
+                        <a href="/users" class="btn btn-primary">Manage Users</a>
+                    </div>
+                </div>
+            </div>
+            {{end}}
+        </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
