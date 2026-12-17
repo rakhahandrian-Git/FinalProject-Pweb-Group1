@@ -410,9 +410,24 @@ func createBookingHandler(w http.ResponseWriter, r *http.Request, s Session) {
 		return
 	}
 
-	// Calculate the booking price.
-	// Membership discounts will be integrated later.
-	totalPrice := price
+	// Convert the court price to a numeric value.
+	basePrice, err := strconv.ParseFloat(price, 64)
+	if err != nil {
+		log.Println("Invalid court price:", err)
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+
+	// Retrieve the player's active membership discount.
+	discount, err := getMembershipDiscount(s.UserID)
+	if err != nil {
+		log.Println("Failed to retrieve membership discount:", err)
+		http.Error(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+
+	// Apply the membership discount to the booking price.
+	totalPrice := fmt.Sprintf("%.2f", basePrice*(1-discount/100))
 
 	// Create the booking using the logged-in user's ID.
 	_, err = tx.Exec(
