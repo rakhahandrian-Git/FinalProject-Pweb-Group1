@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast - Padel Club</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+</head>
+
+<body class="bg-light">
+
+    {{template "navbar" .User}}
+
+    <main class="container py-4">
+
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="mb-1">Weather Forecast</h1>
+                <p class="text-muted mb-0">
+                    Weather information for outdoor courts.
+                </p>
+            </div>
+
+            <a
+                href="/courts/{{.Court.ID}}/availability"
+                class="btn btn-outline-secondary"
+            >
+                Back to Availability
+            </a>
+        </div>
+
+        <!-- Court Information -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">{{.Court.Name}}</h5>
+
+                <p class="mb-1">
+                    <strong>Court Type:</strong> {{.Court.Type}}
+                </p>
+
+                <p class="mb-0">
+                    <strong>Forecast Location:</strong> {{.Location}}
+                </p>
+            </div>
+        </div>
+
+        <!-- API Error Message -->
+        {{if .ErrorMessage}}
+
+            <div class="alert alert-warning" role="alert">
+                {{.ErrorMessage}}
+            </div>
+
+        {{else}}
+
+            <!-- Weather Forecast -->
+            <div class="card">
+                <div class="card-body">
+
+                    <h5 class="card-title mb-3">
+                        Five-Day Weather Forecast
+                    </h5>
+
+                    {{if .Forecasts}}
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover align-middle">
+
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Weather</th>
+                                        <th>Minimum Temperature</th>
+                                        <th>Maximum Temperature</th>
+                                        <th>Rain Probability</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {{range .Forecasts}}
+                                        <tr>
+                                            <td>{{.Date}}</td>
+
+                                            <td>
+                                                {{.Description}}
+                                            </td>
+
+                                            <td>
+                                                {{printf "%.1f" .MinTemperature}} °C
+                                            </td>
+
+                                            <td>
+                                                {{printf "%.1f" .MaxTemperature}} °C
+                                            </td>
+
+                                            <td>
+                                                {{.RainProbability}}%
+                                            </td>
+                                        </tr>
+                                    {{end}}
+                                </tbody>
+
+                            </table>
+                        </div>
+
+                    {{else}}
+
+                        <div class="text-center py-4">
+                            <p class="text-muted mb-0">
+                                No weather forecast data is available.
+                            </p>
+                        </div>
+
+                    {{end}}
+
+                </div>
+            </div>
+
+        {{end}}
+
+        <p class="text-muted small mt-3">
+            Weather data provided by Open-Meteo.
+        </p>
+
+    </main>
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+    </script>
+
+</body>
+</html>
